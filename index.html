@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GameMatch - Recomendador de videojuegos</title>
+
+  <!-- Todo el estilo está aquí para no necesitar más archivos. -->
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f0f3f8;
+      color: #222;
+    }
+    header {
+      background: #283e72;
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; }
+    main {
+      max-width: 760px;
+      margin: 25px auto;
+      padding: 0 15px;
+    }
+    section {
+      background: white;
+      border: 1px solid #d8dfe9;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    label {
+      font-weight: bold;
+      display: block;
+      margin: 16px 0 6px;
+    }
+    select, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      font-size: 16px;
+      border-radius: 5px;
+    }
+    select { border: 1px solid #aab5c5; background: white; }
+    button {
+      background: #283e72;
+      color: white;
+      border: 0;
+      margin-top: 22px;
+      cursor: pointer;
+    }
+    button:hover { background: #1c2e5a; }
+    li {
+      padding: 11px 0;
+      border-bottom: 1px solid #eee;
+    }
+    li p { margin: 5px 0 0; color: #555; }
+    .tipo { font-size: 13px; color: #283e72; font-weight: bold; }
+    .mensaje { color: #555; }
+    footer { text-align: center; color: #777; padding-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎮 GameMatch</h1>
+    <p>Encuentra videojuegos según tus gustos</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>¿Qué te gusta jugar?</h2>
+      <p>Responde estas cuatro preguntas para obtener recomendaciones.</p>
+
+      <form id="formulario">
+        <label for="plataforma">1. ¿Qué plataforma tienes?</label>
+        <select id="plataforma" name="plataforma" required>
+          <option value="">Selecciona una opción</option>
+          <option value="pc">PC</option>
+          <option value="xbox">Xbox</option>
+          <option value="playstation">PlayStation</option>
+          <option value="switch">Nintendo Switch</option>
+        </select>
+
+        <label for="genero">2. ¿Qué género te gusta?</label>
+        <select id="genero" name="genero" required>
+          <option value="">Selecciona una opción</option>
+          <option value="accion">Acción</option>
+          <option value="aventura">Aventura</option>
+          <option value="deportes">Deportes</option>
+          <option value="carreras">Carreras</option>
+          <option value="estrategia">Estrategia</option>
+          <option value="simulacion">Simulación</option>
+          <option value="plataformas">Plataformas</option>
+          <option value="rol">Rol</option>
+          <option value="terror">Terror</option>
+          <option value="puzles">Puzles</option>
+          <option value="lucha">Lucha</option>
+        </select>
+
+        <label for="modo">3. ¿Cómo quieres jugar?</label>
+        <select id="modo" name="modo" required>
+          <option value="">Selecciona una opción</option>
+          <option value="solo">Solo</option>
+          <option value="multi">Con otras personas</option>
+          <option value="cualquiera">Me da igual</option>
+        </select>
+
+        <label for="costo">4. ¿Buscas juegos gratis?</label>
+        <select id="costo" name="costo" required>
+          <option value="">Selecciona una opción</option>
+          <option value="gratis">Sí, solo gratuitos</option>
+          <option value="cualquiera">No importa</option>
+        </select>
+
+        <button type="submit">Buscar videojuegos</button>
+      </form>
+    </section>
+
+    <section id="resultados" aria-live="polite">
+      <h2>Recomendaciones</h2>
+      <p class="mensaje">Tus recomendaciones aparecerán aquí.</p>
+    </section>
+  </main>
+
+  <footer>Proyecto de Paradigmas de Programación - Prolog</footer>
+
+  <!-- JavaScript: solamente envía los datos y muestra lo que devuelve Prolog. -->
+  <script>
+    const formulario = document.getElementById('formulario');
+    const resultados = document.getElementById('resultados');
+
+    formulario.addEventListener('submit', async function(evento) {
+      evento.preventDefault(); // Evita que se recargue la página.
+      resultados.innerHTML = '<h2>Recomendaciones</h2><p>Buscando juegos...</p>';
+
+      // Obtenemos las cuatro respuestas del formulario.
+      const datos = Object.fromEntries(new FormData(formulario));
+
+      try {
+        // Enviamos las respuestas al servidor hecho en Prolog.
+        const respuesta = await fetch('/recomendar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos)
+        });
+        const contenido = await respuesta.json();
+        if (!respuesta.ok) throw new Error(contenido.error || 'Error del servidor');
+
+        resultados.innerHTML = '<h2>Recomendaciones</h2>';
+
+        if (contenido.total === 0) {
+          const mensaje = document.createElement('p');
+          mensaje.textContent = 'No hay juegos con esos filtros. Prueba otras opciones.';
+          resultados.appendChild(mensaje);
+          return;
+        }
+
+        const cantidad = document.createElement('p');
+        cantidad.textContent = 'Encontramos ' + contenido.total + ' videojuegos:';
+        resultados.appendChild(cantidad);
+
+        const lista = document.createElement('ul');
+        contenido.juegos.forEach(function(juego) {
+          const elemento = document.createElement('li');
+          const nombre = document.createElement('strong');
+          nombre.textContent = juego.nombre;
+          const tipo = document.createElement('div');
+          tipo.className = 'tipo';
+          tipo.textContent = juego.tipo;
+          const explicacion = document.createElement('p');
+          explicacion.textContent = juego.razon;
+          elemento.append(nombre, tipo, explicacion);
+          lista.appendChild(elemento);
+        });
+        resultados.appendChild(lista);
+
+      } catch (error) {
+        resultados.innerHTML = '<h2>Recomendaciones</h2>';
+        const aviso = document.createElement('p');
+        aviso.textContent = 'No se pudo consultar Prolog: ' + error.message;
+        resultados.appendChild(aviso);
+      }
+    });
+  </script>
+</body>
+</html>
